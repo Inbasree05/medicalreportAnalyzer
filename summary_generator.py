@@ -77,29 +77,23 @@ def generate_summary(analyzed_data):
         
     sentence2 = f"The report shows {findings_str}. "
     
-    # Sentence 3: Contextual implication
-    lipid_tests = ['cholesterol', 'hdl', 'ldl', 'triglyceride']
-    blood_tests = ['hemoglobin', 'rbc']
-    has_lipid_concern = any(
-        any(lk in i['test_name'].lower() for lk in lipid_tests)
-        for i in abnormal_items
-    )
-    has_blood_concern = any(
-        any(bk in i['test_name'].lower() for bk in blood_tests)
-        for i in abnormal_items
-    )
+    # Sentence 3: Simple Educational Insights
+    insights = []
+    seen_keys = set()
+    for item in abnormal_items:
+        test_name = item['test_name'].lower()
+        for key, info in EDUCATIONAL_INFO.items():
+            if key in test_name and key not in seen_keys:
+                seen_keys.add(key)
+                insights.append(info['meaning'].rstrip('.'))
     
-    implications = []
-    if has_blood_concern: implications.append("possible anemia")
-    if has_lipid_concern: implications.append("increased cardiovascular risk factors")
-    
-    if implications:
-        sentence3 = f"These values may indicate {' and '.join(implications)} that should be evaluated by a healthcare professional. "
+    if insights:
+        sentence3 = "To help you understand: " + ". ".join(insights[:2]) + ". "
     else:
-        sentence3 = "These values may indicate underlying health factors that require professional medical attention. "
-    
+        sentence3 = "These values indicate underlying health factors that require professional medical attention. "
+        
     # Sentence 4: Final Recommendation
-    sentence4 = "Please consult your doctor to discuss these findings and determine the best course of action for your overall health."
+    sentence4 = "Please consult your doctor to discuss these findings in detail and determine the best course of action."
     
     return sentence1 + sentence2 + sentence3 + sentence4
 

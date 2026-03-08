@@ -1,82 +1,105 @@
-"""
-Radiology Report Parser
-Handles X-ray, MRI, CT Scan, Ultrasound reports.
-"""
+RED_FLAG_KEYWORDS = [
+    "mass", "lesion", "edema", "shift", "effacement", 
+    "opacity", "nodule", "fracture", "hemorrhage", "enhancement"
+]
 
-RADIOLOGY_TERMS = {
+ANALOGIES = {
+    "mass": "a lump or growth that needs to be checked",
+    "lesion": "an area of damaged or abnormal tissue",
+    "edema": "swelling caused by fluid trapped in tissues",
+    "shift": "body structures being pushed out of their normal place",
+    "midline shift": "brain tissue being pushed off-center",
+    "effacement": "thinning or narrowing of a space or structure",
+    "opacity": "an area that looks 'cloudy' or 'white', possibly fluid or infection",
+    "nodule": "a small, solid bump or growth",
     "fracture": "a broken or cracked bone",
-    "lesion": "an area of abnormal tissue that may need further evaluation",
-    "effusion": "fluid buildup in a body cavity (e.g., around the lungs or joints)",
-    "consolidation": "an area of lung tissue filled with fluid or pus, often indicating infection",
-    "opacity": "an area appearing white on imaging, possibly indicating fluid, infection, or a mass",
-    "mass": "a lump or growth that requires further evaluation to determine its nature",
-    "inflammation": "swelling or redness in a body area indicating the immune response",
-    "herniation": "when tissue bulges out of its normal position (e.g., a slipped disc)",
-    "edema": "swelling caused by excess fluid trapped in the body's tissues",
-    "atrophy": "a reduction in the size of a body part, often due to disease or lack of use",
-    "stenosis": "narrowing of a passage or opening in the body",
-    "calcification": "calcium deposits in soft tissue, sometimes a normal finding but may need review",
-    "cardiomegaly": "an enlarged heart, which may indicate an underlying heart condition",
-    "pleural effusion": "fluid buildup around the lungs, which can cause breathing difficulty",
-    "pneumonia": "an infection that inflames the air sacs in one or both lungs",
-    "no acute": "nothing urgently abnormal was detected in this scan",
-    "normal": "no concerning abnormalities were found in this imaging study",
-    "unremarkable": "no significant abnormalities were detected — this is a positive result",
-}
-
-SEVERITY_KEYWORDS = {
-    "high": ["mass", "fracture", "hemorrhage", "embolism", "rupture", "malignant", "carcinoma", "tumor"],
-    "medium": ["effusion", "consolidation", "herniation", "edema", "lesion", "stenosis"],
-    "normal": ["no acute", "normal", "unremarkable", "clear"]
+    "hemorrhage": "active bleeding inside the body",
+    "enhancement": "an area that absorbed contrast dye more than normal, indicating high activity",
+    "effusion": "fluid buildup where it shouldn't be",
+    "consolidation": "lung tissue filled with fluid instead of air",
+    "herniation": "tissue bulging out of its normal position",
+    "stenosis": "narrowing of a passage or opening",
+    "atrophy": "shrinking or wasting away of tissue",
+    "calcification": "hard calcium deposits in soft tissue",
+    "cardiomegaly": "an enlarged heart",
 }
 
 def parse_radiology_report(text):
-    """Extract key sections and terms from a radiology report."""
+    """
+    Senior Clinical Data Analyst Parser for Radiology.
+    Strictly follows facts, safety protocols, and structured output.
+    """
     findings = []
     impressions = []
     section = None
     
+    text_lower = text.lower()
     lines = text.split('\n')
+    
+    # 1. Extract Findings and Impression
     for line in lines:
         line_stripped = line.strip()
         line_lower = line_stripped.lower()
         
-        if 'finding' in line_lower:
+        if any(k in line_lower for k in ['finding', 'observations']):
             section = 'findings'
-        elif any(k in line_lower for k in ['impression', 'conclusion', 'summary']):
+        elif any(k in line_lower for k in ['impression', 'conclusion', 'diagnosis', 'summary']):
             section = 'impression'
         elif section == 'findings' and line_stripped and len(line_stripped) > 5:
             findings.append(line_stripped)
         elif section == 'impression' and line_stripped and len(line_stripped) > 5:
             impressions.append(line_stripped)
+
+    # 2. Detection Check (Red Flags)
+    detected_red_flags = [kw for kw in RED_FLAG_KEYWORDS if kw in text_lower]
+    has_abnormality = len(detected_red_flags) > 0
+
+    # 3. Step-by-Step Analysis (Mapping Findings to Analogies)
+    analysis_steps = []
+    for f in findings:
+        matched_analogy = None
+        f_lower = f.lower()
+        for term, analogy in ANALOGIES.items():
+            if term in f_lower:
+                matched_analogy = analogy
+                break
+        
+        if matched_analogy:
+            analysis_steps.append(f"Finding: {f} -> Meaning: {matched_analogy}")
+        else:
+            analysis_steps.append(f"Finding: {f} -> Meaning: Standard observation")
+
+    # 4. Construct Output Structure
     
-    # Detect medical terms and their plain-language explanations
-    detected_terms = []
-    severity = "NORMAL"
-    text_lower = text.lower()
+    # Impression Section
+    impression_text = " ".join(impressions) if impressions else "No clear impression found in report."
     
-    for term, explanation in RADIOLOGY_TERMS.items():
-        if term in text_lower:
-            detected_terms.append({"term": term.title(), "explanation": explanation})
-    
-    # Determine severity
-    for sev, keywords in SEVERITY_KEYWORDS.items():
-        if any(kw in text_lower for kw in keywords):
-            severity = sev.upper()
-            break
-    
-    # Generate patient-friendly summary
-    if not detected_terms or any(t['term'].lower() in ['no acute', 'normal', 'unremarkable'] for t in detected_terms):
-        patient_summary = "Your imaging report appears to show no significant abnormalities. This is generally a reassuring result. Always review findings with your doctor for a complete understanding."
+    summary_parts = []
+    summary_parts.append("🔴 CRITICAL FINDINGS (IMPRESSION)")
+    summary_parts.append(impression_text)
+    summary_parts.append("")
+    summary_parts.append("🔍 STEP-BY-STEP ANALYSIS")
+    if analysis_steps:
+        summary_parts.extend(analysis_steps)
     else:
-        term_names = ", ".join([t['term'] for t in detected_terms[:3]])
-        patient_summary = f"Your imaging report mentions findings including {term_names}. These terms can sound alarming but often require further clinical evaluation to determine their significance. Please review these findings with your doctor, who can explain what they mean for your specific health situation."
+        summary_parts.append("No specific findings extracted.")
     
+    # Conflict Resolution & Safety Warning
+    if has_abnormality:
+        # Removal of "Normal/Reassuring" would happen here if we were generating free-text, 
+        # but since we are following a template, we just ensure we don't ADD them.
+        summary_parts.append("")
+        summary_parts.append("⚠️ IMPORTANT WARNING")
+        summary_parts.append("This report contains significant medical findings that require immediate physician consultation.")
+
+    patient_summary = "\n".join(summary_parts)
+
     return {
         "type": "radiology",
-        "findings": findings or ["Findings section not clearly identified in the report."],
-        "impression": impressions or ["Impression section not clearly identified in the report."],
-        "detected_terms": detected_terms,
-        "severity": severity,
+        "findings": findings,
+        "impression": impressions,
+        "detected_terms": [{"term": rf.title(), "explanation": ANALOGIES.get(rf, "Medical finding")} for rf in detected_red_flags],
+        "severity": "HIGH" if has_abnormality else "NORMAL",
         "patient_summary": patient_summary
     }
+

@@ -225,12 +225,16 @@ def parse_prescription(text):
 
     # Generate patient-friendly summary
     if medicines:
-        med_names = ", ".join([m["name"] for m in medicines[:5]])
+        explanations = []
+        for m in medicines[:3]:
+            explanations.append(f"'{m['name']}' (which is used to {m['use'].lower().rstrip('.')})")
+            
+        explanation_text = " and ".join(explanations) if len(explanations) <= 2 else ", ".join(explanations[:-1]) + ", and " + explanations[-1]
+        
         total = len(medicines)
         summary = (
-            f"Your prescription contains {total} medicine(s): {med_names}. "
-            f"Each medicine is explained below in simple language. "
-            f"Please follow your doctor's instructions carefully for dosage and timing."
+            f"We found {total} medicine(s) in your prescription. For example, you have been prescribed {explanation_text}. "
+            f"Please follow your doctor's instructions carefully for the exact dosage and timing."
         )
     else:
         summary = (
