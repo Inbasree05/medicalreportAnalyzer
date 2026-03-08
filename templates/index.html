@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedAnalyzer | AI Medical Report Analyzer</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>MedAnalyzer</h1>
+            <p>AI-Powered Medical Report Analysis &amp; Patient Education</p>
+            <p style="font-size:0.8rem; color: var(--text-muted); margin-top: 0.5rem;">
+                Supports: 🩸 Blood Tests &nbsp;|&nbsp; 🔬 Radiology Reports &nbsp;|&nbsp; 💊 Prescriptions
+            </p>
+        </header>
+
+        <section class="card">
+            <div class="upload-zone" id="dropZone">
+                <i class="fas fa-file-medical"></i>
+                <p>Drag and drop your medical report here</p>
+                <p style="font-size: 0.8rem; color: var(--text-muted);">Supports PDF, PNG, JPG</p>
+                <br>
+                <button class="btn" onclick="document.getElementById('fileInput').click()">Select File</button>
+                <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg">
+                <div class="loader" id="loader"></div>
+            </div>
+        </section>
+
+        <div id="resultsArea" style="display: none;">
+            <!-- Report Type Badge -->
+            <div id="reportTypeBadge" style="text-align:center; margin-bottom: 1.5rem;">
+                <span id="reportTypeLabel"
+                    style="background: rgba(14,165,233,0.15); color: var(--primary); padding: 0.4rem 1.2rem; border-radius: 2rem; font-weight: 600; border: 1px solid var(--primary); font-size: 0.95rem;"></span>
+            </div>
+
+            <div class="results-grid">
+                <!-- Patient Information Section -->
+                <div class="card summary-box">
+                    <h3><i class="fas fa-user-medical"></i> Patient Information</h3>
+                    <div id="patientInfo"
+                        style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                        <p><strong>Name:</strong> <span id="pName"></span></p>
+                        <p><strong>Age:</strong> <span id="pAge"></span></p>
+                        <p><strong>Gender:</strong> <span id="pGender"></span></p>
+                        <p><strong>Date:</strong> <span id="pDate"></span></p>
+                    </div>
+                </div>
+
+                <!-- ===== BLOOD TEST SECTIONS ===== -->
+                <!-- Lab Results Table -->
+                <div class="card" id="labResultsCard">
+                    <h3><i class="fas fa-list-check"></i> Lab Results Table</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Test</th>
+                                <th>Value</th>
+                                <th>Unit</th>
+                                <th>Reference Range</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultsTable"></tbody>
+                    </table>
+                </div>
+
+                <!-- Abnormal Findings -->
+                <div class="card" id="abnormalCard" style="display: none; border: 1px solid var(--danger);">
+                    <h3 style="color: var(--danger);"><i class="fas fa-exclamation-triangle"></i> Abnormal Findings</h3>
+                    <div id="abnormalList" style="margin-top: 1rem;"></div>
+                </div>
+
+                <!-- ===== RADIOLOGY SECTIONS ===== -->
+                <div class="card summary-box" id="radiologyCard" style="display: none;">
+                    <h3><i class="fas fa-x-ray"></i> Radiology Report Analysis</h3>
+                    <div id="radiologyContent" style="margin-top: 1rem;"></div>
+                </div>
+
+                <!-- ===== PRESCRIPTION SECTIONS ===== -->
+                <div class="card summary-box" id="prescriptionCard" style="display: none;">
+                    <h3><i class="fas fa-pills"></i> Prescription Analysis</h3>
+                    <div id="prescriptionContent" style="margin-top: 1rem;"></div>
+                </div>
+
+                <!-- Clinical Summary (all types) -->
+                <div class="card summary-box" id="summaryCard">
+                    <h3><i class="fas fa-stethoscope"></i> Clinical Summary</h3>
+                    <p id="summaryText" style="margin-top: 1rem;"></p>
+                    <div id="accuracySection"
+                        style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1);">
+                        <p style="font-weight: bold; margin-bottom: 0.5rem;">
+                            <i class="fas fa-star" style="color: var(--warning);"></i>
+                            System Accuracy Score:
+                            <span id="overallScore" style="color: var(--secondary); font-size: 1.1rem;">—</span>
+                        </p>
+                        <div style="display: flex; gap: 1.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                            <span>📋 Structure: <span id="structScore">—</span></span>
+                            <span>💬 Clarity: <span id="clarityScore">—</span></span>
+                            <span>🔬 Medical: <span id="medScore">—</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historical Trend (blood tests only) -->
+                <div class="card" id="historyCard">
+                    <h3><i class="fas fa-chart-line"></i> Historical Trend</h3>
+                    <canvas id="healthChart" style="margin-top: 1rem;"></canvas>
+                </div>
+
+                <!-- Patient Education -->
+                <div class="card summary-box" id="eduCard">
+                    <h3><i class="fas fa-book-medical"></i> Patient Education</h3>
+                    <div id="eduContent" style="margin-top: 1rem;"></div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p class="disclaimer">This tool provides educational explanations only and does not replace professional
+                medical advice.</p>
+            <p>&copy; 2026 MedAnalyzer MVP for Hackathon &nbsp;|&nbsp; 🔒 Reports encrypted &amp; deleted after
+                processing</p>
+        </footer>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+</body>
+
+</html>
